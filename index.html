@@ -426,6 +426,140 @@ body.no-anim .fiber .f-pulse,body.no-anim .top::after,body.no-anim .bnav::before
   .list.stack td.act{padding-left:14px;text-align:left}
   .list.stack td.act::before{content:none}
 }
+/* =========================================================
+   TÉLÉPHONE (écrans de 320 à 880 px)
+   ========================================================= */
+.mbar,.only-mob{display:none}
+@media (max-width:880px){
+  .only-desk{display:none}.only-mob{display:block}
+  html{-webkit-text-size-adjust:100%}
+  body{font-size:14px}
+  .main{padding:0 12px calc(86px + env(safe-area-inset-bottom))}
+  .mbar{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:20;margin:0 -12px 12px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;
+    background:var(--side-bg);color:var(--side-ink);box-shadow:0 2px 10px rgba(6,30,60,.18)}
+  .mbar .mark{width:32px;height:32px;font-size:12px}
+  .mbar-t{flex:1;line-height:1.15}.mbar-t b{display:block;font-size:14px}.mbar-t span{font-size:11px;color:var(--side-muted)}
+  .msync{font-size:11px;font-weight:600;color:var(--side-ink);background:rgba(255,255,255,.12);border-radius:999px;padding:4px 9px;white-space:nowrap}
+  .mbar .bell{width:40px;height:40px;background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18);color:#fff}
+  .mbar .bell b{box-shadow:0 0 0 2px var(--side-bg)}
+  .top{display:block;margin-bottom:14px}
+  .top h1{font-size:18px}
+  .top p{font-size:12.5px;line-height:1.35}
+  .top .actions{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:10px -12px 0;padding:2px 12px 4px}
+  .top .actions::-webkit-scrollbar{display:none}
+  .top .actions .bell{display:none}
+  .top .actions .btn{flex:none}
+  .bnav{overflow:visible}
+  .bnav button{flex:1 1 0;min-width:0;font-size:10.5px;min-height:52px}
+  .bnav button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 2px}
+  .bnav button[aria-current="page"]{color:#fff}
+  .bnav button[aria-current="page"] .svg{background:rgba(255,255,255,.16);border-radius:999px;padding:3px 14px;width:50px;height:26px;box-sizing:border-box}
+  /* Boutons et champs faciles à toucher */
+  .btn{min-height:42px;padding:0 13px;font-size:14px}
+  .btn.sm{min-height:36px;padding:0 11px;font-size:13px}
+  .btn.icon{width:44px}.btn.icon.sm{width:38px}
+  .input,select.input{height:44px;font-size:15px}
+  textarea.input{height:auto;padding:10px 11px}
+  .check{min-height:40px}
+  .seg{display:flex;max-width:100%;overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap}
+  .seg::-webkit-scrollbar{display:none}
+  .seg.wrap{flex-wrap:nowrap}
+  .seg button{flex:1 0 auto;min-height:38px;padding:5px 13px;white-space:nowrap;font-size:13.5px}
+  .card{border-radius:14px}
+  .card-h{padding:12px 14px}
+  .card-b{padding:14px}
+  .toolbar{gap:8px}
+  .toolbar>.btn{flex:1 1 auto}
+  .card-h .toolbar{width:100%;flex-wrap:nowrap}
+  .card-h .toolbar .btn{flex:none}
+  .period{flex:1;min-width:0;font-size:13px;white-space:normal;line-height:1.2}
+  .hint{padding:10px 14px}
+  /* Accueil */
+  .day-grid{grid-template-columns:minmax(0,1fr);gap:12px}
+  .daynav{padding:10px;gap:8px;margin-bottom:12px}
+  .daynav .dn b{font-size:16px}
+  .daynav .dn span{font-size:12px}
+  .card-h h2{font-size:14.5px}
+  .pill{font-size:12px;padding:1px 7px}
+  .pp{font-size:14.5px}.pp small{font-size:12px}
+  .team .tl{font-size:11.5px}
+  .kpi strong{font-size:17px}.kpi p,.kpi-h{font-size:12px}
+  .list th,.list td{font-size:13.5px}
+  .alert{font-size:13px}
+  .tag{font-size:11px}
+  .hint{font-size:12px}
+  .field label{font-size:12.5px}
+  .dblk h3{padding:10px 14px;font-size:14.5px}
+  .dblk h3 b{font-size:13.5px}
+  .dbody{padding:4px 14px 10px}
+  .team .tl{flex-basis:72px}
+  .wk-row{grid-template-columns:92px minmax(0,1fr) auto;gap:8px;padding:9px 2px}
+  .wk-n b{font-size:14px}
+  .wk-d{font-size:13.5px}.wk-d small{font-size:11.5px}
+  .kpis{gap:10px}
+  /* Planning semaine : un jour à la fois */
+  .dchips{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;padding:12px 10px 4px}
+  .dchips button{display:flex;flex-direction:column;align-items:center;gap:1px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);color:var(--muted);padding:6px 0;min-height:52px;cursor:pointer;font-size:11px;font-weight:600}
+  .dchips button b{font-size:15px;color:var(--ink)}
+  .dchips button.td{border-color:var(--pri)}
+  .dchips button[aria-pressed="true"]{background:var(--pri);border-color:var(--pri);color:var(--pri-ink)}
+  .dchips button[aria-pressed="true"] b{color:var(--pri-ink)}
+  .mday{padding:8px 10px 12px}
+  .mday-h{font-weight:700;font-size:15px;padding:6px 4px 10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .mgrp{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:10px}
+  .mgrp-h{display:flex;align-items:center;gap:10px;padding:9px 12px;background:var(--surface-2);font-size:13.5px}
+  .mgrp-h b{flex:1}
+  .mgrp-h .mode{font-size:12.5px;font-weight:650;color:var(--muted)}.mgrp-h .mode.mix{color:#9a5b05}
+  .mrow{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:9px 12px;border:0;border-top:1px solid var(--line-2);background:transparent;color:var(--ink);text-align:left;font:inherit;min-height:48px}
+  button.mrow{cursor:pointer}button.mrow:active{background:var(--pri-soft)}
+  .mrow .mn{font-weight:600;font-size:14px;line-height:1.3}
+  .mrow .mn small{display:block;font-weight:500;color:var(--muted);font-size:12px}
+  .mrow .mv{display:flex;flex-direction:column;align-items:flex-end;gap:2px;text-align:right;flex:none;max-width:52%}
+  .mrow .mv .sub{margin:0}
+  .legend{padding:10px 14px;gap:6px 12px}
+  /* Mois : tableau qui défile dans sa carte, colonne des noms plus étroite */
+  .plan.month th.first,.plan.month td.first{width:104px;min-width:104px;padding:5px 8px}
+  .plan.month .who small{display:none}
+  .plan.month .who b{font-size:12.5px;line-height:1.25}
+  /* Listes en cartes */
+  .list.stack thead{display:none}
+  .list.stack,.list.stack tbody{display:block}
+  .list.stack tr{display:block;padding:10px 0;border-bottom:1px solid var(--line-2)}
+  .list.stack td{display:block;border:0;padding:3px 14px 3px 8.2em;position:relative;text-align:left;min-height:24px}
+  .list.stack td::before{content:attr(data-l);position:absolute;left:14px;width:7.4em;color:var(--muted);font-size:12.5px;line-height:1.5}
+  .list.stack td.act{padding:8px 14px 0;text-align:left;white-space:normal}
+  .list.stack td.act::before{content:none}
+  .list.stack td.act .btn{margin-right:4px}
+  .eq-row{flex-direction:column;align-items:stretch}
+  .rep-h b{font-size:16px}.rep-h em{font-size:12.5px}.rep-i{font-size:13.5px}.rep-s h4{font-size:12.5px}.rep-h img{width:52px;height:52px}
+  .rep-s{margin:8px 8px}
+  /* Fenêtres : en bas d'écran, pleine largeur */
+  .overlay{place-items:end stretch;padding:0}
+  .modal,.modal.wide{width:100%;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;border-bottom:0;padding-bottom:env(safe-area-inset-bottom);animation:sheet .22s ease}
+  .modal-h{position:sticky;top:0;z-index:2;background:inherit;padding:14px 16px 8px}
+  .modal-h::before{content:"";position:absolute;left:50%;top:6px;width:38px;height:4px;margin-left:-19px;border-radius:3px;background:var(--line)}
+  .modal-h h3{font-size:15.5px}
+  .modal-b{padding:8px 16px;font-size:14px}
+  .modal-f{position:sticky;bottom:0;background:inherit;padding:12px 16px 16px;flex-wrap:wrap}
+  .modal-f .btn{flex:1 1 40%}
+  .toasts{bottom:calc(76px + env(safe-area-inset-bottom))}
+  .more-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .more-grid button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:82px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);color:var(--ink);font-size:12.5px;font-weight:600;text-align:center;padding:8px 4px;cursor:pointer}
+  .more-grid button .svg{width:22px;height:22px;color:var(--pri)}
+  .more-grid button[aria-current="page"]{border-color:var(--pri);background:var(--pri-soft)}
+  .more-sync{margin:4px 0 0;font-size:13px;color:var(--muted)}
+  .fiber-bg{display:none}
+}
+@media (max-width:880px){body.fs-s .main,body.fs-s #modal-root .modal{zoom:.9}body.fs-l .main,body.fs-l #modal-root .modal{zoom:1.12}}
+@keyframes sheet{from{transform:translateY(30px);opacity:.4}to{transform:none;opacity:1}}
+@media (max-width:380px){
+  .main{padding-left:10px;padding-right:10px}
+  .mbar{margin-left:-10px;margin-right:-10px}
+  .mbar-t span{display:none}
+  .team .tl{flex-basis:60px}
+  .wk-row{grid-template-columns:80px minmax(0,1fr) auto}
+  .more-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 @media print{
   .side,.bnav,.top .actions,.toolbar,.banner,.toasts,.seg,.hint,.legend{display:none!important}
   body{background:#fff!important}.plan th.first,.plan td.first{position:static}
@@ -459,6 +593,7 @@ body.no-anim .fiber .f-pulse,body.no-anim .top::after,body.no-anim .bnav::before
   </aside>
 
   <main class="main">
+    <div class="mbar" id="mbar"><div class="mark">CI</div><div class="mbar-t"><b>Planning techniciens</b><span>CI-Câble · Korhogo</span></div><span class="msync" id="msync" hidden></span><span id="mbell"></span></div>
     <header class="top" id="top"></header>
     <div id="view"></div>
   </main>
@@ -527,6 +662,7 @@ const IC = {
   printer:'<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
   refresh:'<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
   cloud:'<path d="M17.5 19H7a5 5 0 1 1 1-9.9A6 6 0 0 1 19.4 11 4 4 0 0 1 17.5 19z"/>',
+  apps:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
   list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
   info:'<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
   cal:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
@@ -960,6 +1096,10 @@ function streakAlerts(d) {
 /* =========================================================
    4. INTERFACE : structure générale
    ========================================================= */
+// Téléphone : 4 onglets dans la barre du bas, les autres dans « Plus »
+// Taille du texte : réglage propre à cet appareil (s petite, m normale, l grande)
+let FS = 'm'; try { FS = localStorage.getItem(KEY + '_fs') || 'm'; } catch (e) {}
+const MOB_TABS = ['dash', 'plan', 'suivi', 'abs'];
 const TABS = [
   { id: 'dash', label: 'Accueil', short: 'Accueil', ic: 'dash' },
   { id: 'plan', label: 'Planning semaine', short: 'Planning', ic: 'cal' },
@@ -989,10 +1129,13 @@ const pill = (k, label) => `<span class="pill ${ST[k].c}">${esc(label || ST[k].l
 function renderShell() {
   const counts = { jour: S.journaliers.filter(actifJ).length, tech: S.techs.length, bin: S.binomes.length, abs: S.absences.filter(a => finOf(a) >= today()).length };
   $('#nav').innerHTML = TABS.map(t => `<button data-tab="${t.id}" ${UI.tab === t.id ? 'aria-current="page"' : ''}>${icon(t.ic)}<span>${t.label}</span>${counts[t.id] ? `<span class="count num">${counts[t.id]}</span>` : ''}</button>`).join('');
-  $('#bnav').innerHTML = TABS.map(t => `<button data-tab="${t.id}" ${UI.tab === t.id ? 'aria-current="page"' : ''}>${icon(t.ic)}<span>${t.short}</span></button>`).join('');
+  const more = !MOB_TABS.includes(UI.tab), cur = TABS.find(t => t.id === UI.tab);
+  $('#bnav').innerHTML = TABS.filter(t => MOB_TABS.includes(t.id)).map(t => `<button data-tab="${t.id}" ${UI.tab === t.id ? 'aria-current="page"' : ''}>${icon(t.ic)}<span>${t.short}</span></button>`).join('')
+    + `<button data-act="more-open" ${more ? 'aria-current="page"' : ''}>${icon(more && cur ? cur.ic : 'apps')}<span>${more && cur ? cur.short : 'Plus'}</span></button>`;
   if (!SKINS.some(k => k[0] === S.skin)) S.skin = 'cicable';
   document.body.dataset.skin = S.skin;
   document.body.classList.toggle('no-anim', S.params.anim === false);
+  ['s', 'l'].forEach(k => document.body.classList.toggle('fs-' + k, FS === k));
   syncNote();
 }
 
@@ -1004,6 +1147,7 @@ function render() {
   const AL = allAlerts(), unread = AL.filter(a => !(S.seenAlerts || []).includes(a.key)).length;
   const bell = `<button class="bell" data-act="alerts-open" aria-label="Alertes${AL.length ? ' : ' + AL.length : ''}" title="Alertes">${icon('bell')}${unread ? `<b class="num">${unread}</b>` : ''}</button>`;
   $('#top').innerHTML = `<div><h1>${esc(title)}</h1><p>${sub}</p></div><div class="actions">${actions || ''}${bell}</div>`;
+  $('#mbell').innerHTML = bell;
   $('#view').innerHTML = `<div class="page">${body}</div>`;
 }
 
@@ -1079,7 +1223,7 @@ function viewPlan() {
   const days = periodDays();
   const table = !S.techs.length && !S.journaliers.length
     ? `<div class="empty-state">${icon('users')}<h3>Aucun technicien pour l'instant</h3></div>`
-    : (UI.view === 'mois' ? monthTable(days) : weekTable(days));
+    : (UI.view === 'mois' ? monthTable(days) : `<div class="only-desk">${weekTable(days)}</div><div class="only-mob">${weekMobile(days)}</div>`);
   const card = `
   <div class="card">
     <div class="card-h">
@@ -1096,6 +1240,28 @@ function viewPlan() {
   </div>`;
   return { title: 'Planning', sub: 'Vue de la semaine ou du mois · cliquez sur une case pour la modifier',
     actions: `<button class="btn" data-act="swap-open">${icon('shuffle')}Échanger deux repos</button><button class="btn" data-act="xl-plan">${icon('download')}Excel</button>`, body: card };
+}
+
+/* Planning semaine sur téléphone : un jour à la fois, choisi dans une rangée de dates */
+function weekMobile(days) {
+  const td = today(), sel = days.includes(UI.pday) ? UI.pday : (days.includes(td) ? td : days[0]), D = computeDay(sel);
+  const chips = `<div class="dchips" role="group" aria-label="Jour">${days.map(d => { const x = parse(d); return `<button data-pday="${d}" aria-pressed="${d === sel}" class="${d === td ? 'td' : ''}"><span>${JC[x.getDay()]}</span><b class="num">${x.getDate()}</b></button>`; }).join('')}</div>`;
+  let html = '', open = false;
+  planRows(days).forEach(r => {
+    if (r.grp) {
+      if (open) html += '</div>';
+      open = true;
+      if (r.b) {
+        const x = D.binomes.find(y => y.b === r.b);
+        html += `<div class="mgrp"><div class="mgrp-h"><b>${esc(binomeLabel(r.b))}</b><button class="mode ${x.mode} mode-btn" data-act="team-mode" data-b="${r.b.id}" data-d="${sel}">${x.mode === 'mix' ? 'Mix SAV/BL' : 'Production'}</button>${x.staffed < 2 ? `<span class="mode" style="color:#b42318">${x.staffed ? 'seul' : 'vide'}</span>` : ''}</div>`;
+      } else html += `<div class="mgrp"><div class="mgrp-h"><b>${esc(r.label)}</b></div>`;
+      return;
+    }
+    if (r.t) html += `<button class="mrow" data-act="cell" data-d="${sel}" data-id="${r.t.id}"><span class="mn">${esc(nameOf(r.t))}${r.t.id === S.etudesId ? ' <span class="tag">Études</span>' : ''}</span><span class="mv">${techCell(D, r.t.id)}</span></button>`;
+    else html += `<div class="mrow"><span class="mn">${esc(nameOf(r.j))}<small>Journalier</small></span><span class="mv">${jourCell(D, r.j.id)}</span></div>`;
+  });
+  if (open) html += '</div>';
+  return `${chips}<div class="mday"><div class="mday-h">${cap(fmtLong(sel))}${sel === td ? ' <span class="wk-tag now">Aujourd’hui</span>' : ''}</div>${html}<p class="hint" style="padding:8px 2px 0">Touchez un nom pour modifier sa journée.</p></div>`;
 }
 
 /* Lignes du planning : un groupe par binôme, puis hors binôme, puis journaliers */
@@ -2715,6 +2881,9 @@ function viewParam() {
   if (pv === 'apparence') body = `
     <div class="card"><div class="card-h"><h2>${icon('image')} Apparence</h2><span class="muted" style="font-size:13px">Le choix est mémorisé.</span></div>
     <div class="card-b skin-cards">${[['cicable', 'Bleu et blanc CI-Câble', 'Fond blanc, bleu en couleur principale.'], ['dark', 'Sombre', 'Fond gris foncé, accents bleus.']].map(([k, l, d]) => `<button class="skin-card ${k}" data-skin="${k}" aria-pressed="${S.skin === k}"><span class="sw"><i></i><i></i><i></i></span><b>${l}</b><small>${d}</small></button>`).join('')}</div></div>
+    <div class="card only-mob" style="margin-top:14px"><div class="card-h"><h2>${icon('list')} Taille du texte</h2><span class="muted" style="font-size:13px">Sur ce téléphone</span></div>
+    <div class="card-b stack-gap"><div class="seg" role="group" aria-label="Taille du texte">${[['s', 'Petite'], ['m', 'Normale'], ['l', 'Grande']].map(([k, l]) => `<button data-fs="${k}" aria-pressed="${FS === k}">${l}</button>`).join('')}</div>
+    <p class="hint" style="padding:0">Si le texte reste trop gros sur le téléphone, vérifiez aussi la taille de police d’Android (Paramètres › Affichage).</p></div></div>
     <div class="card" style="margin-top:14px"><div class="card-h"><h2>${icon('refresh')} Animations</h2></div>
     <div class="card-b"><label class="check"><input type="checkbox" data-act="anim-toggle" ${S.params.anim === false ? '' : 'checked'}> Effets fibre optique (impulsions lumineuses du menu, ligne sous le titre, apparitions douces)</label>
     <p class="hint" style="padding:8px 0 0">Si l’appareil demande moins d’animations, elles restent coupées.</p></div></div>`;
@@ -2759,7 +2928,7 @@ function restoreFile(file) {
 let modalCfg = null;
 function openModal(cfg) {
   modalCfg = cfg;
-  $('#modal-root').innerHTML = `<div class="overlay" data-act="modal-bg"><div class="modal${cfg.wide ? ' wide' : ''}" role="dialog" aria-modal="true" aria-labelledby="m-title">
+  $('#modal-root').innerHTML = `<div class="overlay${cfg.sheet ? ' sheet' : ''}" data-act="modal-bg"><div class="modal${cfg.wide ? ' wide' : ''}" role="dialog" aria-modal="true" aria-labelledby="m-title">
     <div class="modal-h"><h3 id="m-title">${esc(cfg.title)}</h3><button class="btn ghost icon sm" data-act="modal-close" aria-label="Fermer">${icon('x')}</button></div>
     <div class="modal-b">${cfg.body}</div>
     <div class="modal-f">${cfg.noCancel ? '' : '<button class="btn" data-act="modal-close">Annuler</button>'}${cfg.extra || ''}<button class="btn ${cfg.danger ? 'danger' : 'pri'}" data-act="modal-ok">${esc(cfg.ok || 'Valider')}</button></div>
@@ -2932,7 +3101,8 @@ function syncLabel() {
 }
 function syncNote() {
   const el = $('#storage-note'); if (!el) return;
-  const [k, l] = syncLabel();
+  const [k, l] = syncLabel(), ms = $('#msync');
+  if (ms) { ms.hidden = !l; ms.className = 'msync sync-note ' + k; ms.textContent = !l ? '' : k === 'ok' ? 'Synchro' : k === 'err' ? 'Erreur' : k === 'wait' ? 'Envoi…' : 'Hors ligne'; ms.title = l; }
   if (!l) { el.className = ''; el.textContent = storageOk ? 'Données enregistrées dans ce navigateur, sur cet appareil.' : "Ce navigateur n'enregistre pas les données : faites une sauvegarde."; return; }
   el.className = 'sync-note ' + k; el.textContent = l;
 }
@@ -3010,9 +3180,11 @@ function syncView() {
    16. ÉVÉNEMENTS
    ========================================================= */
 document.addEventListener('click', e => {
-  const el = e.target.closest('[data-tab],[data-day],[data-jsub],button[data-skin],[data-view],[data-nav],[data-sub],[data-absview],[data-sv],[data-pv],[data-rd],[data-smonth],[data-amonth],[data-act]');
+  const el = e.target.closest('[data-fs],[data-pday],[data-tab],[data-day],[data-jsub],button[data-skin],[data-view],[data-nav],[data-sub],[data-absview],[data-sv],[data-pv],[data-rd],[data-smonth],[data-amonth],[data-act]');
   if (!el) return;
-  if (el.dataset.tab) { UI.tab = el.dataset.tab; UI.q = ''; persist(); render(); window.scrollTo(0, 0); return; }
+  if (el.dataset.fs) { FS = el.dataset.fs; try { localStorage.setItem(KEY + '_fs', FS); } catch (err) {} render(); return toast('Taille du texte : ' + ({ s: 'petite', m: 'normale', l: 'grande' })[FS]); }
+  if (el.dataset.pday) { UI.pday = el.dataset.pday; render(); return; }
+  if (el.dataset.tab) { if (modalCfg && modalCfg.sheet) closeModal(); UI.tab = el.dataset.tab; UI.q = ''; persist(); render(); window.scrollTo(0, 0); return; }
   if (el.dataset.skin && el.tagName === 'BUTTON') { S.skin = el.dataset.skin; persist(); render(); return; }
   if (el.dataset.view) { UI.view = el.dataset.view; persist(); render(); return; }
   if (el.dataset.nav) {
@@ -3060,6 +3232,8 @@ document.addEventListener('click', e => {
   if (act === 'import-open') { IMPORT.items = null; return importModal(); }
   if (act === 'import-model') return modelXlsx();
   if (act === 'backup') return backup();
+  if (act === 'more-open') return openModal({ title: 'Menu', sheet: true, noCancel: true, ok: 'Fermer', onOk: () => true,
+    body: `<div class="more-grid">${TABS.map(t => `<button data-tab="${t.id}" ${UI.tab === t.id ? 'aria-current="page"' : ''}>${icon(t.ic)}<span>${t.label}</span></button>`).join('')}</div><p class="more-sync ${esc(syncLabel()[0])}">${esc(syncLabel()[1] || 'Données enregistrées sur cet appareil')}</p>` });
   if (act === 'fb-enable') return syncEnable();
   if (act === 'fb-edit') { SYNC.edit = true; return render(); }
   if (act === 'fb-edit-cancel') { SYNC.edit = false; return render(); }
