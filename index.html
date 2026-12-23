@@ -300,6 +300,11 @@ body[data-skin="dark"] .wk-n b{color:#8db7f0}
 .dbody{padding:6px 16px 12px}
 .team{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line-2)}
 .team:first-child{border-top:0}
+.team .tl{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.tdel,.pdel{display:inline-grid;place-items:center;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:7px;cursor:pointer;padding:0}
+.tdel{width:28px;height:28px}.pdel{float:right;width:26px;height:26px;margin:0 0 0 8px}
+.tdel .svg,.pdel .svg{width:14px;height:14px}
+.tdel:hover,.pdel:hover{color:#b42318;border-color:#f0bcbc;background:#fdecec}
 .tl-btn{border:0;background:none;text-align:left;cursor:pointer;font-family:inherit;border-radius:6px}.tl-btn small{display:block;font-weight:600;font-size:11px;color:var(--pri);text-decoration:underline dotted}.tl-btn:hover{background:var(--pri-soft)}
 .mode-btn{border:0;background:none;padding:0;font:inherit;cursor:pointer;text-decoration:underline dotted}
 .team .tl{flex:0 0 86px;font-size:12.5px;font-weight:700;color:var(--muted);padding-top:3px}
@@ -549,6 +554,7 @@ body.no-anim .fiber .f-pulse,body.no-anim .top::after,body.no-anim .bnav::before
   .more-grid button[aria-current="page"]{border-color:var(--pri);background:var(--pri-soft)}
   .more-sync{margin:4px 0 0;font-size:13px;color:var(--muted)}
   .fiber-bg{display:none}
+  .tdel,.pdel{width:32px;height:32px}
 }
 @media (max-width:880px){body.fs-s .main,body.fs-s #modal-root .modal{zoom:.9}body.fs-l .main,body.fs-l #modal-root .modal{zoom:1.12}}
 @keyframes sheet{from{transform:translateY(30px);opacity:.4}to{transform:none;opacity:1}}
@@ -686,7 +692,7 @@ function baseParams() {
   return { mixDuree: 7, mixDebut: lundi, rotationDebut: today().slice(0, 8) + '01', motifs: MOTIFS.slice() };
 }
 function emptyState() {
-  return { v: 1, demo: false, affects: [], reposFix: [], techs: [], journaliers: [], binomes: [], absences: [], overrides: {},
+  return { v: 1, demo: false, affects: [], reposFix: [], hide: [], techs: [], journaliers: [], binomes: [], absences: [], overrides: {},
            etudesId: null, etudesJournalierId: null, params: baseParams(), journal: [], skin: 'cicable', lastBackup: null };
 }
 /* État de départ : techniciens de la zone de Korhogo (liste fournie le 22/12/2026).
@@ -780,7 +786,7 @@ function normalize(s) {
   const b = emptyState();
   const o = Object.assign(b, s || {});
   o.params = Object.assign(baseParams(), (s && s.params) || {});
-  ['techs','journaliers','binomes','absences','journal','affects','reposFix','swaps','mixFix','teamFix'].forEach(k => { if (!Array.isArray(o[k])) o[k] = []; });
+  ['techs','journaliers','binomes','absences','journal','affects','reposFix','swaps','mixFix','teamFix','hide'].forEach(k => { if (!Array.isArray(o[k])) o[k] = []; });
   if (!o.overrides || typeof o.overrides !== 'object') o.overrides = {};
   if (!o.astreinte || !Array.isArray(o.astreinte.rows)) o.astreinte = { rows: [], people: {} };
   if (!o.astreinte.people) o.astreinte.people = {};
@@ -888,6 +894,26 @@ function fixedNext(d) {
   const up = (S.mixFix || []).filter(x => x.keep && x.debut > d).map(x => x.debut).sort();
   return up[0] || null;
 }
+/* Programme d'un jour retouché pour le présenter : retirer une équipe ou un technicien de l'affichage
+   de ce jour seulement (Accueil et image « Programme du jour »), sans toucher au planning */
+function hiddenOn(d) {
+  const H = { teams: new Set(), techs: new Set() };
+  (S.hide || []).filter(h => h.date === d).forEach(h => (h.kind === 'team' ? H.teams : H.techs).add(h.id));
+  return H;
+}
+// Changements faits pour ce jour seulement (pour « Revenir au programme calculé »)
+function dayEdits(d) {
+  return (S.hide || []).filter(h => h.date === d).length
+    + Object.keys(S.overrides).filter(k => k.split('|')[0] === d).length
+    + (S.mixFix || []).filter(f => !f.eq && f.debut === d && f.fin === d).length
+    + (S.teamFix || []).filter(f => f.date === d && (f.fin || f.date) === d).length;
+}
+function resetDay(d) {
+  S.hide = (S.hide || []).filter(h => h.date !== d);
+  Object.keys(S.overrides).forEach(k => { if (k.split('|')[0] === d) delete S.overrides[k]; });
+  S.mixFix = (S.mixFix || []).filter(f => f.eq || !(f.debut === d && f.fin === d));
+  S.teamFix = (S.teamFix || []).filter(f => !(f.date === d && (f.fin || f.date) === d));
+}
 function resumeRotation(d) {
   S.mixFix = (S.mixFix || []).filter(f => !(f.keep && f.debut >= d)).map(f => (f.keep && f.fin >= d) ? Object.assign({}, f, { fin: addDays(d, -1) }) : f);
 }
@@ -898,40 +924,37 @@ function teamChangeHtml(b, d) {
   const T = teamsOn(d).teamOf;
   return `<div class="card" style="padding:12px 14px;margin:0 0 6px;box-shadow:none"><h4 style="margin:0 0 8px;font-size:14px">Changer un technicien de l’équipe</h4>
     <div class="grid2"><div class="field"><label for="m-out">Technicien qui sort</label><select class="input" id="m-out">${M.map(id => `<option value="${id}">${esc(nameOf(tech(id)))}</option>`).join('')}</select></div>
-    <div class="field"><label for="m-in">Remplacé par</label><select class="input" id="m-in">${others.map(t => `<option value="${t.id}">${esc(nameOf(tech(t.id)))}${T[t.id] ? ' (' + esc(binomeLabel(T[t.id])) + ')' : ' (seul)'}</option>`).join('')}</select></div></div>
+    <div class="field"><label for="m-in">Remplacé par</label><select class="input" id="m-in"><option value="">Personne : retirer de l’équipe</option>${others.map(t => `<option value="${t.id}">${esc(nameOf(tech(t.id)))}${T[t.id] ? ' (' + esc(binomeLabel(T[t.id])) + ')' : ' (seul)'}</option>`).join('')}</select></div></div>
     <p class="hint" style="margin:0 0 8px">S’il vient d’une autre équipe, les deux techniciens échangent leur place. Le changement reste en place jusqu’à ce que vous le changiez de nouveau. Les repos ne bougent pas. Pour un journalier, passez par l’onglet Journaliers.</p>
-    <div class="toolbar"><button class="btn pri sm" data-act="team-change" data-b="${b.id}" data-d="${d}">${icon('shuffle')}Changer le technicien</button>
-    <button class="btn ghost sm" data-act="team-change-day" data-b="${b.id}" data-d="${d}">Ce jour seulement</button></div></div>`;
+    <div class="toolbar"><button class="btn pri sm" data-act="team-change" data-b="${b.id}" data-d="${d}">${icon('shuffle')}Changer le technicien</button></div></div>`;
 }
 function teamChange(bid, d, dayOnly) {
-  const b = S.binomes.find(x => x.id === bid), out = $('#m-out').value, inn = $('#m-in').value; if (!b || !out || !inn) return;
-  const b2 = S.binomes.find(x => x !== b && (x.a === inn || x.b === inn));
-  const msg = `${nameOf(tech(inn))} remplace ${nameOf(tech(out))} dans ${binomeLabel(b)}${b2 ? ` ; ${nameOf(tech(out))} passe dans ${binomeLabel(b2)}` : ''}`;
-  if (dayOnly) { (S.teamFix = S.teamFix || []).push({ date: d, binomeId: b.id, outId: out, inId: inn }); commit(`Équipe (le ${fmtShort(d)}) : ${msg}`); }
-  else {
-    if (b.a === out) b.a = inn; else if (b.b === out) b.b = inn;
-    if (b2) { if (b2.a === inn) b2.a = out; else if (b2.b === inn) b2.b = out; }
-    commit(`Équipe modifiée : ${msg}`);
-  }
-  closeModal(); toast(dayOnly ? `Changé pour le ${fmtShort(d)}` : 'Équipe modifiée');
+  const b = S.binomes.find(x => x.id === bid), out = $('#m-out').value, inn = $('#m-in').value; if (!b || !out) return;
+  if (dayOnly == null) { const r = document.querySelector('input[name="m-dur"]:checked'); dayOnly = !r || r.value !== 'per'; }
+  const T = teamsOn(d).teamOf, b2 = inn ? T[inn] : null;
+  const msg = !inn ? `${nameOf(tech(out))} retiré de ${binomeLabel(b)}` : `${nameOf(tech(inn))} remplace ${nameOf(tech(out))} dans ${binomeLabel(b)}${b2 && b2 !== b ? ` ; ${nameOf(tech(out))} passe dans ${binomeLabel(b2)}` : ''}`;
+  (S.teamFix = S.teamFix || []).push({ date: d, fin: dayOnly ? d : FIX_END, binomeId: b.id, outId: out, inId: inn || '' });
+  const quand = dayOnly ? `le ${fmtShort(d)}` : `à partir du ${fmtShort(d)}`;
+  commit(`Équipe (${quand}) : ${msg}`);
+  closeModal(); toast(`${msg}, ${quand}`);
 }
 function teamModeForm(bid, d) {
   const b = S.binomes.find(x => x.id === bid); if (!b) return;
   const mi = mixInfo(d), isMix = teamMode(b, d, mi) === 'mix', to = isMix ? 'prod' : 'mix';
   openModal({
     title: binomeLabel(b),
-    body: `<p style="margin:0 0 10px">Le ${fmtShort(d)}, cette équipe est en <b>${isMix ? 'Mix (SAV/BL)' : 'Production'}</b>. Les autres équipes ne changent pas.</p>
+    body: `<p style="margin:0 0 10px">Le ${fmtShort(d)}, cette équipe est en <b>${isMix ? 'Mix (SAV/BL)' : 'Production'}</b>.</p>
+      <div class="field"><label>Votre changement vaut pour</label>
+        <label class="check"><input type="radio" name="m-dur" value="day" checked> Le ${fmtShort(d)} seulement</label>
+        <label class="check"><input type="radio" name="m-dur" value="per"> À partir du ${fmtShort(d)}, tous les jours suivants</label></div>
+      <p class="hint" style="margin:0 0 12px">Les jours d’avant ne changent jamais.</p>
       ${teamChangeHtml(b, d)}
-      <h4 style="margin:16px 0 6px;font-size:14px">Production ou Mix</h4>
-      <div class="field"><label>Pour combien de temps ?</label>
-        <label class="check"><input type="radio" name="m-dur" value="per" checked> À partir du ${fmtShort(d)}, tous les jours, jusqu’à ce que je change</label>
-        <label class="check"><input type="radio" name="m-dur" value="day"> Ce jour seulement</label></div>
-      <p class="hint" style="margin:6px 0 0">Les autres équipes gardent leur mode actuel tous les jours suivants : la répartition Production / Mix ne bouge plus tant que vous ne la changez pas.</p>`,
+      <h4 style="margin:16px 0 6px;font-size:14px">Production ou Mix</h4>`,
     ok: isMix ? 'Mettre en Production' : 'Mettre en Mix',
     onOk: () => {
-      const r = document.querySelector('input[name="m-dur"]:checked'), day = !!r && r.value === 'day';
+      const r = document.querySelector('input[name="m-dur"]:checked'), day = !r || r.value !== 'per';
       setTeamMode(b, d, to, day);
-      const txt = `${binomeLabel(b)} en ${to === 'mix' ? 'Mix' : 'Production'} ${day ? 'le ' + fmtShort(d) : 'à partir du ' + fmtShort(d) + ', jusqu’à nouvel ordre'}`;
+      const txt = `${binomeLabel(b)} en ${to === 'mix' ? 'Mix' : 'Production'} ${day ? 'le ' + fmtShort(d) : 'à partir du ' + fmtShort(d)}`;
       commit('Équipe : ' + txt); toast(txt); return true;
     }
   });
@@ -994,11 +1017,14 @@ const DC = new Map();
 // Composition des équipes un jour donné : binômes enregistrés + changements « ce jour seulement »
 function teamsOn(d) {
   const L = S.binomes.map(b => ({ b, m: [b.a, b.b] }));
-  (S.teamFix || []).filter(f => f.date === d).forEach(f => {
-    const t1 = L.find(x => x.b.id === f.binomeId), t2 = L.find(x => x.m.includes(f.inId));
+  (S.teamFix || []).filter(f => f.date <= d && d <= (f.fin || f.date)).forEach(f => {
+    const t1 = L.find(x => x.b.id === f.binomeId);
     if (!t1 || !t1.m.includes(f.outId)) return;
-    t1.m[t1.m.indexOf(f.outId)] = f.inId;
-    if (t2 && t2 !== t1) t2.m[t2.m.indexOf(f.inId)] = f.outId;
+    const i = t1.m.indexOf(f.outId);
+    if (!f.inId) { t1.m[i] = null; return; }   // technicien retiré de l'équipe
+    const t2 = L.find(x => x !== t1 && x.m.includes(f.inId));
+    t1.m[i] = f.inId;
+    if (t2) t2.m[t2.m.indexOf(f.inId)] = f.outId;
   });
   const teamOf = {}; L.forEach(x => x.m.forEach(id => { if (id) teamOf[id] = x.b; }));
   return { L, teamOf };
@@ -1204,21 +1230,24 @@ function viewDash() {
   const nm = id => nameOf(tech(id)), jn = id => nameOf(jour(id));
   // Une personne : nom en gros ; si elle est remplacée, le journalier à la place avec la mention
   const back = id => retourJour(id, d) ? '<small class="back">de retour aujourd’hui</small>' : '';
-  const person = s => s.present ? `<div class="pp" data-act="cell" data-d="${d}" data-id="${s.techId}">${esc(nm(s.techId))}${back(s.techId)}</div>`
+  const H = hiddenOn(d);
+  const del = id => `<button class="pdel" data-act="hide-tech" data-id="${id}" data-d="${d}" title="Retirer du programme de ce jour" aria-label="Retirer ${esc(nm(id))} du programme de ce jour">${icon('x')}</button>`;
+  const person = s => s.present ? `<div class="pp" data-act="cell" data-d="${d}" data-id="${s.techId}">${del(s.techId)}${esc(nm(s.techId))}${back(s.techId)}</div>`
     : s.journalierId ? `<div class="pp jr">${esc(jn(s.journalierId))}<small>journalier${s.techId && s.raison !== 'absent' ? ' · remplace ' + esc(nm(s.techId)) : s.raison === 'absent' ? ' · remplace un absent' : ''}</small></div>`
     : `<div class="pp none">Place vide<small>aucun journalier disponible</small></div>`;
   const addJ = target => S.journaliers.some(actifJ) ? `<button class="addj" data-act="aff-add" data-tech="${target}" data-d="${d}">${icon('plus')}Ajouter un journalier</button>` : '';
   const renfs = ids => (ids || []).map(j => `<div class="pp jr">${esc(jn(j))}<small>journalier · renfort</small></div>`).join('');
-  const teams = mode => D.binomes.filter(x => x.mode === mode).map(x => `<div class="team"><button class="tl tl-btn" data-act="team-mode" data-b="${x.b.id}" data-d="${d}" title="Changer : Production ou Mix">${esc(binomeLabel(x.b))}<small>Changer</small></button><div>${x.slots.map(person).join('')}${renfs(x.renforts)}${addJ('binome:' + x.b.id)}</div></div>`).join('');
-  const solo = S.techs.filter(t => !D.techs[t.id].binome && ['prod', 'mix'].includes(D.techs[t.id].statut));
-  const list = (ids, extra) => ids.map(id => `<div class="pp" data-act="cell" data-d="${d}" data-id="${id}">${esc(nm(id))}${extra && extra(id) ? `<small>${esc(extra(id))}</small>` : back(id)}</div>`).join('');
-  const etu = S.techs.filter(t => D.techs[t.id].statut === 'etudes').map(t => t.id);
+  const teams = mode => D.binomes.filter(x => x.mode === mode && !H.teams.has(x.b.id)).map(x => `<div class="team"><div class="tl"><button class="tl-btn" data-act="team-mode" data-b="${x.b.id}" data-d="${d}" title="Changer : Production ou Mix">${esc(binomeLabel(x.b))}<small>Changer</small></button><button class="tdel" data-act="hide-team" data-b="${x.b.id}" data-d="${d}" title="Retirer cette équipe du programme de ce jour" aria-label="Retirer ${esc(binomeLabel(x.b))} du programme de ce jour">${icon('x')}</button></div><div>${x.slots.filter(sl => !(sl.present && H.techs.has(sl.techId))).map(person).join('')}${renfs(x.renforts)}${addJ('binome:' + x.b.id)}</div></div>`).join('');
+  const solo = S.techs.filter(t => !D.techs[t.id].binome && ['prod', 'mix'].includes(D.techs[t.id].statut) && !H.techs.has(t.id));
+  const list = (ids, extra) => ids.filter(id => !H.techs.has(id)).map(id => `<div class="pp" data-act="cell" data-d="${d}" data-id="${id}">${del(id)}${esc(nm(id))}${extra && extra(id) ? `<small>${esc(extra(id))}</small>` : back(id)}</div>`).join('');
+  const etu = S.techs.filter(t => D.techs[t.id].statut === 'etudes' && !H.techs.has(t.id)).map(t => t.id);
+  const nT = m => D.binomes.filter(x => x.mode === m && !H.teams.has(x.b.id)).length, vis = ids => ids.filter(id => !H.techs.has(id));
   const blocks = [
-    ['mix', 'Équipe Mix (SAV/BL)', 'shuffle', D.binomes.filter(x => x.mode === 'mix').length, teams('mix')],
-    ['prod', 'Production', 'hardhat', D.binomes.filter(x => x.mode === 'prod').length + solo.length, teams('prod') + solo.map(t => `<div class="team"><span class="tl">Seul</span><div>${list([t.id])}${D.techs[t.id].renfort ? renfs([D.techs[t.id].renfort]) : addJ('tech:' + t.id)}</div></div>`).join('')],
+    ['mix', 'Équipe Mix (SAV/BL)', 'shuffle', nT('mix'), teams('mix')],
+    ['prod', 'Production', 'hardhat', nT('prod') + solo.length, teams('prod') + solo.map(t => `<div class="team"><span class="tl">Seul</span><div>${list([t.id])}${D.techs[t.id].renfort ? renfs([D.techs[t.id].renfort]) : addJ('tech:' + t.id)}</div></div>`).join('')],
     ['etudes', 'Étude', 'compass', etu.length, list(etu)],
-    ['repos', 'Au repos', 'coffee', D.repos.length, list(D.repos, id => D.techs[id].remplacant ? 'remplacé par ' + jn(D.techs[id].remplacant) : '')],
-    ['absent', 'Absents', 'userx', D.absents.length, list(D.absents, id => (D.techs[id].motif || 'absent') + (D.techs[id].remplacant ? ' · remplacé par ' + jn(D.techs[id].remplacant) : ''))],
+    ['repos', 'Au repos', 'coffee', vis(D.repos).length, list(D.repos, id => D.techs[id].remplacant ? 'remplacé par ' + jn(D.techs[id].remplacant) : '')],
+    ['absent', 'Absents', 'userx', vis(D.absents).length, list(D.absents, id => (D.techs[id].motif || 'absent') + (D.techs[id].remplacant ? ' · remplacé par ' + jn(D.techs[id].remplacant) : ''))],
   ];
   const html = blocks.filter(b => b[3] || b[0] === 'prod').map(([k, t, ic, n, body]) => `
     <section class="dblk k-${k}"><h3>${icon(ic)}<span>${t}</span><b class="num">${n}</b></h3>
@@ -1229,7 +1258,7 @@ function viewDash() {
     <button class="btn icon" data-day="1" aria-label="Jour suivant">${icon('right')}</button>${d !== td ? `<button class="btn sm" data-day="0">Aujourd'hui</button>` : ''}</div>`;
   const empty = !S.techs.length ? `<div class="card"><div class="empty-state">${icon('users')}<h3>Aucun technicien pour l'instant</h3><p>Ajoutez votre équipe dans l'onglet Techniciens.</p><button class="btn pri" data-tab="tech">${icon('plus')}Ajouter des techniciens</button></div></div>` : '';
   return { title: 'Accueil', sub: 'Qui fait quoi, jour par jour · Zone Korhogo',
-    body: nav + (empty || `<div class="day-grid">${html}</div><p class="hint" style="padding:12px 2px 0">Touchez un nom pour changer son statut ce jour-là.</p>`) };
+    body: nav + (empty || `${dayEdits(d) ? `<div class="banner"><p><b>Programme du ${fmtShort(d)} retouché à la main</b> (${dayEdits(d)} changement${dayEdits(d) > 1 ? 's' : ''} pour ce jour). Les autres jours et vos équipes ne changent pas.</p><button class="btn sm" data-act="day-reset" data-d="${d}">${icon('refresh')}Revenir au programme calculé</button></div>` : ''}<div class="day-grid">${html}</div><p class="hint" style="padding:12px 2px 0">Touchez un nom pour changer son statut ce jour-là. La croix retire une équipe ou une personne du programme de ce jour seulement.</p>`) };
 }
 
 /* =========================================================
@@ -1773,15 +1802,17 @@ function cellForm(d, id) {
       <div class="field"><label for="m-cs">Statut</label><select class="input" id="m-cs"><option value="">Automatique (${ST[auto].l})</option>${['prod','mix','repos','etudes','absent'].map(k => `<option value="${k}" ${ov && ov.statut === k ? 'selected' : ''}>${ST[k].l}</option>`).join('')}</select></div>
       <div class="field"><label for="m-cn">Note (facultatif)</label><input class="input" id="m-cn" value="${esc(ov ? ov.note : '')}" placeholder="Ex. échange de repos" autocomplete="off"></div>
       ${cb ? `<div class="field"><label>Si vous choisissez Production ou Mix</label>
-        <label class="check"><input type="radio" name="m-cscope" value="team" checked> Toute l’équipe (${esc(binomeLabel(cb))}), à partir de ce jour, jusqu’à ce que je change</label>
-        <label class="check"><input type="radio" name="m-cscope" value="cell"> Seulement ${esc(nameOf(t))}, ce jour-là</label></div>` : ''}`,
+        <label class="check"><input type="radio" name="m-cscope" value="team" checked> Toute l’équipe (${esc(binomeLabel(cb))}), le ${fmtShort(d)} seulement</label>
+        <label class="check"><input type="radio" name="m-cscope" value="teamper"> Toute l’équipe, à partir du ${fmtShort(d)}</label>
+        <label class="check"><input type="radio" name="m-cscope" value="cell"> Seulement ${esc(nameOf(t))}, le ${fmtShort(d)}</label></div>` : ''}`,
     ok: 'Enregistrer',
     onOk: () => {
       const st = $('#m-cs').value, note = $('#m-cn').value.trim();
       const sc = document.querySelector('input[name="m-cscope"]:checked');
-      if (cb && (st === 'prod' || st === 'mix') && (!sc || sc.value === 'team')) {
-        delete S.overrides[key]; setTeamMode(cb, d, st, false);
-        const txt = `${binomeLabel(cb)} en ${st === 'mix' ? 'Mix' : 'Production'} à partir du ${fmtShort(d)}, jusqu’à nouvel ordre`;
+      if (cb && (st === 'prod' || st === 'mix') && (!sc || sc.value !== 'cell')) {
+        const one = !sc || sc.value === 'team';
+        delete S.overrides[key]; setTeamMode(cb, d, st, one);
+        const txt = `${binomeLabel(cb)} en ${st === 'mix' ? 'Mix' : 'Production'} ${one ? 'le ' + fmtShort(d) : 'à partir du ' + fmtShort(d)}`;
         commit('Équipe : ' + txt); toast(txt); return true;
       }
       if (!st) { if (ov) { delete S.overrides[key]; commit(`Case remise en automatique : ${nameOf(t)}, ${fmtShort(d)}`); toast('Case remise en automatique'); } return true; }
@@ -2434,18 +2465,18 @@ const RSEC = {
 };
 /* Données du rapport « Équipes du jour », tirées du planning calculé */
 function reportData(d) {
-  const D = computeDay(d);
-  const who = s => s.present ? nameOf(tech(s.techId)) : s.journalierId ? nameOf(jour(s.journalierId)) + ' (journalier)' : null;
+  const D = computeDay(d), H = hiddenOn(d);
+  const who = s => s.present ? (H.techs.has(s.techId) ? null : nameOf(tech(s.techId))) : s.journalierId ? nameOf(jour(s.journalierId)) + ' (journalier)' : null;
   const team = x => [...x.slots.map(who), ...(x.renforts || []).map(j => nameOf(jour(j)) + ' (journalier)')].filter(Boolean).join(' / ');
-  const prod = D.binomes.filter(x => x.mode === 'prod').map(team).filter(Boolean);
+  const prod = D.binomes.filter(x => x.mode === 'prod' && !H.teams.has(x.b.id)).map(team).filter(Boolean);
   // Techniciens présents mais sans binôme : listés à part dans la production
-  const solo = S.techs.filter(t => !D.techs[t.id].binome && ['prod', 'mix'].includes(D.techs[t.id].statut)).map(t => ({ l: D.techs[t.id].renfort ? 'Équipe' : 'Seul', t: nameOf(t) + (D.techs[t.id].renfort ? ' / ' + nameOf(jour(D.techs[t.id].renfort)) + ' (journalier)' : '') }));
+  const solo = S.techs.filter(t => !D.techs[t.id].binome && ['prod', 'mix'].includes(D.techs[t.id].statut) && !H.techs.has(t.id)).map(t => ({ l: D.techs[t.id].renfort ? 'Équipe' : 'Seul', t: nameOf(t) + (D.techs[t.id].renfort ? ' / ' + nameOf(jour(D.techs[t.id].renfort)) + ' (journalier)' : '') }));
   return {
     prod: [...prod.map((t, i) => ({ l: 'Équipe ' + (i + 1), t })), ...solo],
-    mix: D.binomes.filter(x => x.mode === 'mix').map(x => ({ l: binomeLabel(x.b), t: team(x) })).filter(x => x.t),
-    etudes: S.techs.filter(t => D.techs[t.id].statut === 'etudes').map(t => ({ l: '', t: nameOf(t) })),
-    repos: D.repos.map(id => ({ l: '', t: nameOf(tech(id)) })),
-    absent: D.absents.map(id => ({ l: '', t: nameOf(tech(id)) + (D.techs[id].motif ? ' (' + D.techs[id].motif + ')' : '') }))
+    mix: D.binomes.filter(x => x.mode === 'mix' && !H.teams.has(x.b.id)).map(x => ({ l: binomeLabel(x.b), t: team(x) })).filter(x => x.t),
+    etudes: S.techs.filter(t => D.techs[t.id].statut === 'etudes' && !H.techs.has(t.id)).map(t => ({ l: '', t: nameOf(t) })),
+    repos: D.repos.filter(id => !H.techs.has(id)).map(id => ({ l: '', t: nameOf(tech(id)) })),
+    absent: D.absents.filter(id => !H.techs.has(id)).map(id => ({ l: '', t: nameOf(tech(id)) + (D.techs[id].motif ? ' (' + D.techs[id].motif + ')' : '') }))
   };
 }
 function viewSuivi(only) {
@@ -3277,6 +3308,15 @@ document.addEventListener('click', e => {
   if (act === 'import-open') { IMPORT.items = null; return importModal(); }
   if (act === 'import-model') return modelXlsx();
   if (act === 'backup') return backup();
+  if (act === 'hide-team' || act === 'hide-tech') {
+    const d = el.dataset.d, team = act === 'hide-team', b = team ? S.binomes.find(x => x.id === el.dataset.b) : null, t = team ? null : tech(el.dataset.id);
+    if (!b && !t) return;
+    const lab = team ? binomeLabel(b) : nameOf(t);
+    return openModal({ title: `Retirer ${lab} du programme ?`, body: `<p style="margin:0">${esc(lab)} n’apparaîtra plus dans le programme du <b>${fmtShort(d)}</b> (Accueil et image à partager). Le planning, vos équipes et les autres jours ne changent pas.</p>`, ok: 'Retirer',
+      onOk: () => { (S.hide = S.hide || []).push({ date: d, kind: team ? 'team' : 'tech', id: team ? b.id : t.id }); commit(`Programme du ${fmtShort(d)} : ${lab} retiré`); toast(`${lab} retiré du programme du ${fmtShort(d)}`); return true; } });
+  }
+  if (act === 'day-reset') { const d = el.dataset.d; return openModal({ title: 'Revenir au programme calculé ?', body: `<p style="margin:0">Les changements faits pour le <b>${fmtShort(d)}</b> seulement sont annulés : personnes retirées, cases modifiées, équipes changées pour ce jour. Les changements « à partir de ce jour » restent en place.</p>`, ok: 'Revenir au programme calculé',
+    onOk: () => { resetDay(d); commit(`Programme du ${fmtShort(d)} remis comme calculé`); toast('Programme recalculé'); return true; } }); }
   if (act === 'rot-resume') return openModal({ title: 'Reprendre la rotation automatique ?', body: '<p style="margin:0">À partir d’aujourd’hui, les équipes repassent en Mix à tour de rôle selon la durée réglée dans Paramètres.</p>', ok: 'Reprendre la rotation',
     onOk: () => { resumeRotation(today()); commit('Rotation automatique du Mix reprise'); toast('Rotation automatique reprise'); return true; } });
   if (act === 'more-open') return openModal({ title: 'Menu', sheet: true, noCancel: true, ok: 'Fermer', onOk: () => true,
@@ -3310,7 +3350,7 @@ document.addEventListener('click', e => {
   if (act === 'eq-apply') return eqApply(el.dataset.i);
   if (act === 'eq-undo') return eqUndo();
   if (act === 'team-mode') return teamModeForm(el.dataset.b, el.dataset.d);
-  if (act === 'team-change') return teamChange(el.dataset.b, el.dataset.d, false);
+  if (act === 'team-change') return teamChange(el.dataset.b, el.dataset.d, null);
   if (act === 'team-change-day') return teamChange(el.dataset.b, el.dataset.d, true);
   if (act === 'swap-open') return swapForm();
   if (act === 'swap-del') { const x = (S.swaps || []).find(y => y.id === el.dataset.id); if (x) { S.swaps.splice(S.swaps.indexOf(x), 1); commit('Échange de repos annulé'); closeModal(); swapForm(); toast('Échange annulé'); } return; }
