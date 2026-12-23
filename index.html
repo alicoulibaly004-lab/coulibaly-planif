@@ -935,6 +935,18 @@ function keepMixOrder(from) {
   if (!h.length) h.push({ from: '0000-01-01', order: S.binomes.map(b => b.id) });
   return () => { const o = S.binomes.map(b => b.id); S.params.mixHist = h.filter(x => x.from < from).concat([{ from, order: o }]); };
 }
+// Efface tous les changements faits à la main sur les équipes et remet les binômes de Korhogo
+function clearTeamChanges() {
+  S.mixFix = []; S.teamFix = []; S.overrides = {}; S.hide = []; S.swaps = [];
+  delete S.params.mixHist;
+  const base = [['b-kone', 'k2', 'k7'], ['b-diman', 'k4', 'k3']], ids = ['k2', 'k7', 'k4', 'k3'];
+  if (!ids.every(id => tech(id))) return;
+  const had = {}; base.forEach(([bid, x, y]) => { had[bid] = S.binomes.find(b => b.id === bid) || S.binomes.find(b => [b.a, b.b].some(m => m === x || m === y)); });
+  S.binomes.forEach(b => { if (ids.includes(b.a)) b.a = null; if (ids.includes(b.b)) b.b = null; });
+  const out = [];
+  base.forEach(([bid, x, y]) => { let b = had[bid]; if (!b || out.includes(b)) { b = { id: bid, nom: '', a: null, b: null }; S.binomes.push(b); } b.a = x; b.b = y; out.push(b); });
+  S.binomes = out.concat(S.binomes.filter(b => !out.includes(b) && (b.a || b.b)));
+}
 function resumeRotation(d) {
   S.mixFix = (S.mixFix || []).filter(f => !(f.keep && f.debut >= d)).map(f => (f.keep && f.fin >= d) ? Object.assign({}, f, { fin: addDays(d, -1) }) : f);
 }
@@ -1283,7 +1295,7 @@ function viewDash() {
     <button class="btn icon" data-day="1" aria-label="Jour suivant">${icon('right')}</button>${d !== td ? `<button class="btn sm" data-day="0">Aujourd'hui</button>` : ''}</div>`;
   const empty = !S.techs.length ? `<div class="card"><div class="empty-state">${icon('users')}<h3>Aucun technicien pour l'instant</h3><p>Ajoutez votre équipe dans l'onglet Techniciens.</p><button class="btn pri" data-tab="tech">${icon('plus')}Ajouter des techniciens</button></div></div>` : '';
   return { title: 'Accueil', sub: 'Qui fait quoi, jour par jour · Zone Korhogo',
-    body: nav + (empty || `${dayEdits(d) ? `<div class="banner"><p><b>Programme du ${fmtShort(d)} retouché à la main</b> (${dayEdits(d)} changement${dayEdits(d) > 1 ? 's' : ''} pour ce jour). Les autres jours et vos équipes ne changent pas.</p><button class="btn sm" data-act="day-reset" data-d="${d}">${icon('refresh')}Revenir au programme calculé</button></div>` : ''}<div class="day-grid">${html}</div><p class="hint" style="padding:12px 2px 0">Touchez un nom pour changer son statut ce jour-là. La croix retire une équipe ou une personne du programme de ce jour seulement.</p>`) };
+    body: nav + (empty || `${dayEdits(d) ? `<div class="banner"><p><b>Programme du ${fmtShort(d)} retouché à la main</b> (${dayEdits(d)} changement${dayEdits(d) > 1 ? 's' : ''} pour ce jour). Les autres jours et vos équipes ne changent pas.</p><button class="btn sm" data-act="day-reset" data-d="${d}">${icon('refresh')}Revenir au programme calculé</button></div>` : ''}<div class="day-grid">${html}</div><p class="hint" style="padding:12px 2px 0">Touchez un nom pour changer son statut ce jour-là. La croix retire une équipe ou une personne du programme de ce jour seulement.</p><p class="hint" style="padding:6px 2px 0">Le programme vous paraît faux ? <button class="mode-btn" data-act="team-clear" style="color:var(--pri)">Effacer tous les changements d’équipes</button></p>`) };
 }
 
 /* =========================================================
@@ -3008,6 +3020,7 @@ function viewParam() {
     <div class="card"><div class="card-h"><h2>${icon('download')} Sauvegarde</h2><span class="muted" style="font-size:13px">${lb ? 'Dernière sauvegarde : ' + fmtShort(lb.slice(0, 10)) : 'Aucune sauvegarde pour l’instant'}</span></div>
       <div class="card-b stack-gap"><p class="hint" style="padding:0">Les données restent dans ce navigateur${SYNC.on ? ' et sont copiées sur votre projet Firebase' : ''}. Gardez une copie en fichier : en fin de semaine, l’application vous le rappelle.</p>
       <div class="toolbar"><button class="btn pri" data-act="backup">${icon('download')}Sauvegarder (fichier JSON)</button><label class="btn" for="p-restore">${icon('upload')}Restaurer une sauvegarde</label><input type="file" id="p-restore" accept=".json,application/json" hidden data-act="restore-file"></div></div></div>
+    <div class="card"><div class="card-h"><h2>${icon('shuffle')} Effacer les changements d’équipes</h2></div><div class="card-b toolbar"><p class="hint" style="padding:0;flex:1 1 260px">Si le programme vous paraît faux : efface tous les changements faits à la main (Production / Mix, techniciens changés, cases modifiées, personnes retirées, échanges de repos) et remet les binômes KONE / KOUADIO et DIMAN / YEBOUE. Techniciens, journaliers, absences et astreinte restent.</p><button class="btn" data-act="team-clear">${icon('refresh')}Effacer les changements</button></div></div>
     <div class="card"><div class="card-h"><h2>${icon('refresh')} Repartir à zéro</h2></div><div class="card-b toolbar"><p class="hint" style="padding:0;flex:1 1 260px">Remet l'application comme au départ : vos 7 techniciens de Korhogo, les binômes KONE/KOUADIO et DIMAN/YEBOUE, la maladie de Kipsa, le congé de DIOMANDE et l'astreinte de décembre. Tout le reste est effacé.</p><button class="btn" data-act="restart">${icon('refresh')}Repartir à zéro</button></div></div>
     <div class="card"><div class="card-h"><h2>${icon('trash')} Tout effacer</h2></div><div class="card-b toolbar"><p class="hint" style="padding:0;flex:1 1 260px">Supprime techniciens, journaliers, binômes, absences et cases modifiées. Faites une sauvegarde avant.</p><button class="btn danger" data-act="wipe">${icon('trash')}Tout effacer</button></div></div>`; }
   if (pv === 'journal' && SHOW_JOURNAL) body = `
@@ -3348,6 +3361,8 @@ document.addEventListener('click', e => {
   if (act === 'import-open') { IMPORT.items = null; return importModal(); }
   if (act === 'import-model') return modelXlsx();
   if (act === 'backup') return backup();
+  if (act === 'team-clear') return openModal({ title: 'Effacer tous les changements d’équipes ?', body: '<p style="margin:0 0 8px">Le programme est recalculé comme au départ, pour tous les jours :</p><ul style="margin:0;padding-left:18px"><li>binômes KONE / KOUADIO et DIMAN / YEBOUE ;</li><li>Production / Mix selon la rotation ;</li><li>repos selon le cycle prévu.</li></ul><p style="margin:8px 0 0">Les changements faits à la main sont effacés. Techniciens, journaliers, absences et astreinte restent. Faites une sauvegarde avant si vous voulez garder une copie.</p>', ok: 'Effacer les changements', danger: true,
+    onOk: () => { clearTeamChanges(); commit('Changements d’équipes effacés : programme recalculé'); toast('Programme recalculé comme au départ'); return true; } });
   if (act === 'hide-team' || act === 'hide-tech') {
     const d = el.dataset.d, team = act === 'hide-team', b = team ? S.binomes.find(x => x.id === el.dataset.b) : null, t = team ? null : tech(el.dataset.id);
     if (!b && !t) return;
