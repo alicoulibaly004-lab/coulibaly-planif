@@ -300,6 +300,20 @@ body[data-skin="dark"] .wk-n b{color:#8db7f0}
 .dbody{padding:6px 16px 12px}
 .team{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line-2)}
 .team:first-child{border-top:0}
+.qa-now{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 4px;color:var(--muted);font-size:13.5px}
+.qa-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.qa{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);color:var(--ink);cursor:pointer;text-align:left;font:inherit;min-height:74px}
+.qa .svg{color:var(--pri);width:20px;height:20px}.qa b{font-size:14px}.qa small{color:var(--muted);font-size:12px}
+.qa:hover{border-color:var(--pri);background:var(--pri-soft)}
+.qa-scope{display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--muted)}
+.qa-panel{border-top:1px solid var(--line-2);padding-top:10px}
+.qa-h{margin:0 0 8px;font-weight:650;font-size:14px}
+.qa-list{display:flex;flex-direction:column;gap:6px;max-height:300px;overflow:auto}
+.qa-pick{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);cursor:pointer;text-align:left;font:inherit;min-height:46px}
+.qa-pick small{color:var(--muted);font-size:12px;text-align:right}
+.qa-pick:hover{border-color:var(--pri);background:var(--pri-soft)}
+.qa-foot{display:flex;flex-wrap:wrap;gap:6px;justify-content:space-between}
+.qa-panel .field{margin-bottom:8px}
 .team .tl{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
 .tdel,.pdel{display:inline-grid;place-items:center;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:7px;cursor:pointer;padding:0}
 .tdel{width:28px;height:28px}.pdel{float:right;width:26px;height:26px;margin:0 0 0 8px}
@@ -799,7 +813,7 @@ function normalize(s) {
   const b = emptyState();
   const o = Object.assign(b, s || {});
   o.params = Object.assign(baseParams(), (s && s.params) || {});
-  ['techs','journaliers','binomes','absences','journal','affects','reposFix','swaps','mixFix','teamFix','hide'].forEach(k => { if (!Array.isArray(o[k])) o[k] = []; });
+  ['techs','journaliers','binomes','absences','journal','affects','reposFix','swaps','mixFix','teamFix','hide','jfix'].forEach(k => { if (!Array.isArray(o[k])) o[k] = []; });
   if (!o.overrides || typeof o.overrides !== 'object') o.overrides = {};
   if (!o.astreinte || !Array.isArray(o.astreinte.rows)) o.astreinte = { rows: [], people: {} };
   if (!o.astreinte.people) o.astreinte.people = {};
@@ -921,13 +935,15 @@ function dayEdits(d) {
   return (S.hide || []).filter(h => h.date === d).length
     + Object.keys(S.overrides).filter(k => k.split('|')[0] === d).length
     + (S.mixFix || []).filter(f => !f.eq && f.debut === d && f.fin === d).length
-    + (S.teamFix || []).filter(f => f.date === d && (f.fin || f.date) === d).length;
+    + (S.teamFix || []).filter(f => f.date === d && (f.fin || f.date) === d).length
+    + (S.jfix || []).filter(f => f.date === d).length;
 }
 function resetDay(d) {
   S.hide = (S.hide || []).filter(h => h.date !== d);
   Object.keys(S.overrides).forEach(k => { if (k.split('|')[0] === d) delete S.overrides[k]; });
   S.mixFix = (S.mixFix || []).filter(f => f.eq || !(f.debut === d && f.fin === d));
   S.teamFix = (S.teamFix || []).filter(f => !(f.date === d && (f.fin || f.date) === d));
+  S.jfix = (S.jfix || []).filter(f => f.date !== d);
 }
 // Avant de changer la liste ou l'ordre des binômes : on garde l'ordre d'avant pour les jours passés
 function keepMixOrder(from) {
@@ -937,7 +953,7 @@ function keepMixOrder(from) {
 }
 // Efface tous les changements faits à la main sur les équipes et remet les binômes de Korhogo
 function clearTeamChanges() {
-  S.mixFix = []; S.teamFix = []; S.overrides = {}; S.hide = []; S.swaps = [];
+  S.mixFix = []; S.teamFix = []; S.overrides = {}; S.hide = []; S.swaps = []; S.jfix = [];
   delete S.params.mixHist;
   const base = [['b-kone', 'k2', 'k7'], ['b-diman', 'k4', 'k3']], ids = ['k2', 'k7', 'k4', 'k3'];
   if (!ids.every(id => tech(id))) return;
@@ -981,7 +997,7 @@ function teamModeForm(bid, d) {
         <label class="check"><input type="radio" name="m-dur" value="day" checked> Le ${fmtShort(d)} seulement</label>
         <label class="check"><input type="radio" name="m-dur" value="per"> À partir du ${fmtShort(d)}, tous les jours suivants</label></div>
       <p class="hint" style="margin:0 0 12px">Les jours d’avant ne changent jamais.</p>
-      ${teamChangeHtml(b, d)}
+      ${teamBothHtml(b, d)}
       <h4 style="margin:16px 0 6px;font-size:14px">Production ou Mix</h4>`,
     ok: isMix ? 'Mettre en Production' : 'Mettre en Mix',
     onOk: () => {
@@ -1097,6 +1113,8 @@ function computeDay(d) {
   // Binômes : qui est présent, qui doit être remplacé par un journalier
   TM.L.forEach(({ b, m }) => {
     const mode = teamMode(b, d, mix);
+    // Journalier choisi à la main pour une place de cette équipe ce jour-là
+    const jf = (S.jfix || []).filter(f => f.date === d && f.binomeId === b.id).map(f => f.journalierId);
     const slots = m.map(id => {
       const s = { techId: id && tech(id) ? id : null, present: false, journalierId: null, raison: 'vide', auto: false };
       if (s.techId) {
@@ -1107,6 +1125,7 @@ function computeDay(d) {
       let pref = null;
       if (s.raison === 'etudes') pref = S.etudesJournalierId;
       if (s.raison === 'absent' && day.techs[s.techId].absence) pref = day.techs[s.techId].absence.journalierId;
+      if (jf.length && !s.techId) pref = jf.shift();
       need.push({ b, s, pref });
       return s;
     });
@@ -1714,7 +1733,7 @@ function binomeForm(id) {
         const from = ($('#m-bd') || {}).value || td, now = (teamsOn(from).L.find(x => x.b === b) || { m: [b.a, b.b] }).m.slice(), want = [a, c];
         b.nom = nom;
         // Une place à la fois : le technicien remplacé sort de l'équipe à partir de la date choisie
-        [0, 1].forEach(i => { if ((now[i] || null) !== (want[i] || null) && !(want[i] && now.includes(want[i]))) (S.teamFix = S.teamFix || []).push({ date: from, fin: FIX_END, binomeId: b.id, outId: now[i] || null, inId: want[i] || '' }); });
+        setTeamMembers(b, from, FIX_END, want);
         commit(`Binôme modifié à partir du ${fmtShort(from)} : ${binomeLabel(b)}`); toast(`${binomeLabel(b)} modifié à partir du ${fmtShort(from)}`);
       }
       else { const done = keepMixOrder(today()); const n = { id: uid('b'), nom, a, b: c }; S.binomes.push(n); done(); commit(`Binôme formé : ${binomeLabel(n)}`); toast(binomeLabel(n) + ' formé'); }
@@ -3306,11 +3325,144 @@ function syncView() {
 }
 
 /* =========================================================
+   MENU RAPIDE : on touche un nom, un choix, c'est fait.
+   Le reste du planning ne bouge pas.
+   ========================================================= */
+let QSC = 'day'; // portée choisie dans le menu : 'day' (ce jour) ou 'per' (à partir de ce jour)
+// Composition d'une équipe : les techniciens voulus remplacent ceux qui sortent (changements datés)
+function setTeamMembers(b, d, fin, want) {
+  const now = ((teamsOn(d).L.find(x => x.b === b) || {}).m || [b.a || null, b.b || null]).slice();
+  want = want.map(w => w || null);
+  const outs = now.filter(m => !(m && want.includes(m)));
+  const ins = want.filter(w => w && !now.includes(w));
+  const F = S.teamFix = S.teamFix || [];
+  ins.forEach((w, i) => F.push({ date: d, fin, binomeId: b.id, outId: outs[i] || null, inId: w }));
+  outs.slice(ins.length).forEach(o => { if (o) F.push({ date: d, fin, binomeId: b.id, outId: o, inId: '' }); });
+  return ins.length + outs.slice(ins.length).filter(Boolean).length;
+}
+function quickForm(d, id) {
+  const t = tech(id); if (!t) return;
+  QSC = 'day';
+  const D = computeDay(d), x = D.techs[id], TL = teamsOn(d), b = TL.teamOf[id] || null;
+  const mate = b ? (TL.L.find(y => y.b === b).m.filter(m => m && m !== id)[0] || null) : null;
+  const where = b ? `${binomeLabel(b)}${mate ? ' avec ' + nameOf(tech(mate)) : ' (seul dans l’équipe)'}` : 'Hors équipe';
+  const tag = o => { const y = D.techs[o.id], ob = TL.teamOf[o.id]; return y.statut === 'absent' ? 'absent' : y.statut === 'repos' ? 'au repos' : y.statut === 'etudes' ? 'en étude' : ob ? binomeLabel(ob) : 'seul'; };
+  const others = S.techs.filter(o => o.id !== id && D.techs[o.id].statut !== 'absent');
+  const jrs = S.journaliers.filter(actifJ).filter(j => !D.jours[j.id] || D.jours[j.id].raison !== 'renfort');
+  const changed = !!S.overrides[d + '|' + id] || (S.hide || []).some(h => h.date === d && h.kind === 'tech' && h.id === id)
+    || (S.teamFix || []).some(f => f.date === d && (f.fin || f.date) === d && (f.outId === id || f.inId === id));
+  const working = ['prod', 'mix'].includes(x.statut);
+  const qa = (act, ic, label, small, extra) => `<button class="qa" data-act="${act}" data-d="${d}" data-id="${id}" ${extra || ''}>${icon(ic)}<b>${label}</b>${small ? `<small>${small}</small>` : ''}</button>`;
+  const replList = `<div class="qa-panel" id="qa-repl" hidden>
+      <p class="qa-h">Qui prend la place de ${esc(t.nom)} dans ${b ? esc(binomeLabel(b)) : 'l’équipe'} ?</p>
+      <div class="field"><label for="m-qafter">${esc(t.nom)} ensuite</label><select class="input" id="m-qafter"><option value="free">Reste disponible (seul en Production)</option><option value="repos">Au repos ce jour</option><option value="etudes">En étude ce jour</option><option value="hide">Retiré du programme ce jour</option></select></div>
+      <div class="qa-list">${others.filter(o => o.id !== mate).map(o => `<button class="qa-pick" data-act="qa-repl" data-d="${d}" data-id="${id}" data-with="${o.id}"><b>${esc(nameOf(o))}</b><small>${esc(tag(o))}</small></button>`).join('')}
+      ${jrs.map(j => `<button class="qa-pick" data-act="qa-repl" data-d="${d}" data-id="${id}" data-with="j:${j.id}"><b>${esc(nameOf(j))}</b><small>journalier · ce jour</small></button>`).join('')}</div></div>`;
+  const teamList = `<div class="qa-panel" id="qa-team" hidden>
+      <p class="qa-h">Dans quelle équipe met-on ${esc(t.nom)} ?</p>
+      <div class="qa-list">${TL.L.filter(y => y.b !== b).map(y => {
+        const slots = y.m.map(m => m && tech(m) ? `<button class="qa-pick" data-act="qa-move" data-d="${d}" data-id="${id}" data-b="${y.b.id}" data-out="${m}"><b>${esc(binomeLabel(y.b))}</b><small>à la place de ${esc(nameOf(tech(m)))}${b ? ' (qui passe dans ' + esc(binomeLabel(b)) + ')' : ''}</small></button>`
+          : `<button class="qa-pick" data-act="qa-move" data-d="${d}" data-id="${id}" data-b="${y.b.id}" data-out=""><b>${esc(binomeLabel(y.b))}</b><small>place libre</small></button>`);
+        return slots.join('');
+      }).join('')}
+      ${b ? `<button class="qa-pick" data-act="qa-solo" data-d="${d}" data-id="${id}"><b>Hors équipe</b><small>travaille seul</small></button>` : ''}</div></div>`;
+  openModal({
+    title: `${nameOf(t)} · ${fmtShort(d)}`, noCancel: true, ok: 'Fermer', onOk: () => true,
+    body: `<div class="qa-now">${pill(x.statut)}<span>${esc(where)}</span></div>
+      <div class="qa-grid">
+        ${x.statut !== 'repos' ? qa('qa-repos', 'coffee', 'Mettre en repos', 'le ' + fmtShort(d)) : ''}
+        ${x.statut !== 'etudes' ? qa('qa-etude', 'compass', 'Envoyer en étude', 'le ' + fmtShort(d)) : ''}
+        ${!working ? qa('qa-work', 'hardhat', 'Remettre au travail', b ? 'avec ' + binomeLabel(b) : 'en Production') : ''}
+        ${b ? qa('qa-open', 'shuffle', 'Remplacer', 'par un autre', 'data-p="repl"') : ''}
+        ${qa('qa-open', 'users', 'Changer d’équipe', '', 'data-p="team"')}
+      </div>
+      <div class="qa-scope" id="qa-scope" hidden><span>Pour Remplacer et Changer d’équipe :</span>
+        <div class="seg" role="group"><button data-qscope="day" aria-pressed="true">Le ${fmtShort(d)} seulement</button><button data-qscope="per" aria-pressed="false">À partir du ${fmtShort(d)}</button></div></div>
+      ${b ? replList : ''}${teamList}
+      <div class="qa-foot">${changed ? `<button class="btn ghost sm" data-act="qa-reset" data-d="${d}" data-id="${id}">${icon('refresh')}Remettre comme calculé</button>` : ''}<button class="btn ghost sm" data-act="cell-adv" data-d="${d}" data-id="${id}">Autre statut…</button></div>`
+  });
+}
+// Les actions du menu rapide
+function quickAct(act, el) {
+  const d = el.dataset.d, id = el.dataset.id, t = tech(id); if (!t) return;
+  const key = d + '|' + id, TL = teamsOn(d), b = TL.teamOf[id] || null, day = QSC !== 'per', fin = day ? d : FIX_END, quand = day ? `le ${fmtShort(d)}` : `à partir du ${fmtShort(d)}`;
+  const done = msg => { closeModal(); commit(msg); toast(msg); };
+  if (act === 'qa-repos') { S.overrides[key] = { statut: 'repos', note: '' }; return done(`${nameOf(t)} au repos le ${fmtShort(d)}`); }
+  if (act === 'qa-etude') { S.overrides[key] = { statut: 'etudes', note: '' }; return done(`${nameOf(t)} en étude le ${fmtShort(d)}`); }
+  if (act === 'qa-work') {
+    delete S.overrides[key]; DC.delete(d);
+    const st = computeDay(d).techs[id].statut;
+    if (!['prod', 'mix'].includes(st)) S.overrides[key] = { statut: b ? teamMode(b, d) : 'prod', note: '' };
+    return done(`${nameOf(t)} au travail le ${fmtShort(d)}`);
+  }
+  if (act === 'qa-repl' && b) {
+    const w = el.dataset.with || '', after = ($('#m-qafter') || {}).value || 'free';
+    let who;
+    if (w.startsWith('j:')) {
+      const j = jour(w.slice(2)); if (!j) return;
+      (S.teamFix = S.teamFix || []).push({ date: d, fin: d, binomeId: b.id, outId: id, inId: '' });
+      S.jfix = (S.jfix || []).filter(f => !(f.date === d && f.journalierId === j.id)).concat([{ date: d, binomeId: b.id, journalierId: j.id, techId: id }]);
+      who = nameOf(j) + ' (journalier)';
+    } else {
+      const o = tech(w); if (!o) return;
+      (S.teamFix = S.teamFix || []).push({ date: d, fin, binomeId: b.id, outId: id, inId: o.id });
+      DC.delete(d);
+      const so = computeDay(d).techs[o.id].statut;
+      if (day && !['prod', 'mix'].includes(so)) S.overrides[d + '|' + o.id] = { statut: teamMode(b, d), note: '' };
+      who = nameOf(o);
+    }
+    if (after === 'repos' || after === 'etudes') S.overrides[key] = { statut: after, note: '' };
+    if (after === 'hide') (S.hide = S.hide || []).push({ date: d, kind: 'tech', id });
+    const msg = `${who} remplace ${nameOf(t)} dans ${binomeLabel(b)} ${w.startsWith('j:') ? 'le ' + fmtShort(d) : quand}`;
+    return done(msg);
+  }
+  if (act === 'qa-move') {
+    const b2 = S.binomes.find(x => x.id === el.dataset.b), out = el.dataset.out || null; if (!b2) return;
+    (S.teamFix = S.teamFix || []).push({ date: d, fin, binomeId: b2.id, outId: out, inId: id });
+    return done(`${nameOf(t)} passe dans ${binomeLabel(b2)}${out ? ' à la place de ' + nameOf(tech(out)) : ''} ${quand}`);
+  }
+  if (act === 'qa-solo' && b) {
+    (S.teamFix = S.teamFix || []).push({ date: d, fin, binomeId: b.id, outId: id, inId: '' });
+    return done(`${nameOf(t)} sort de ${binomeLabel(b)} ${quand}`);
+  }
+  if (act === 'qa-reset') {
+    delete S.overrides[key];
+    S.hide = (S.hide || []).filter(h => !(h.date === d && h.kind === 'tech' && h.id === id));
+    S.teamFix = (S.teamFix || []).filter(f => !(f.date === d && (f.fin || f.date) === d && (f.outId === id || f.inId === id)));
+    S.jfix = (S.jfix || []).filter(f => !(f.date === d && f.techId === id));
+    return done(`${nameOf(t)} remis comme calculé le ${fmtShort(d)}`);
+  }
+}
+// Fenêtre d'une équipe : changer les deux techniciens d'un coup
+function teamBothHtml(b, d) {
+  const D = computeDay(d), TL = teamsOn(d), M = (TL.L.find(x => x.b === b) || { m: [b.a, b.b] }).m;
+  const tag = o => { const y = D.techs[o.id], ob = TL.teamOf[o.id]; return y.statut === 'absent' ? 'absent' : y.statut === 'repos' ? 'au repos' : y.statut === 'etudes' ? 'en étude' : ob && ob !== b ? binomeLabel(ob) : ob === b ? 'dans l’équipe' : 'seul'; };
+  const opts = sel => `<option value="">Place libre (journalier)</option>` + S.techs.filter(o => D.techs[o.id].statut !== 'absent' || o.id === sel).map(o => `<option value="${o.id}" ${o.id === sel ? 'selected' : ''}>${esc(nameOf(o))} · ${esc(tag(o))}</option>`).join('');
+  return `<div class="card" style="padding:12px 14px;margin:0 0 6px;box-shadow:none"><h4 style="margin:0 0 8px;font-size:14px">Les deux techniciens de l’équipe</h4>
+    <div class="grid2"><div class="field"><label for="m-t1">Technicien 1</label><select class="input" id="m-t1">${opts(M[0])}</select></div>
+    <div class="field"><label for="m-t2">Technicien 2</label><select class="input" id="m-t2">${opts(M[1])}</select></div></div>
+    <p class="hint" style="margin:0 0 8px">Changez un ou les deux, puis Appliquer. Celui qui vient d’une autre équipe échange sa place. Les repos ne bougent pas.</p>
+    <div class="toolbar"><button class="btn pri sm" data-act="team-both" data-b="${b.id}" data-d="${d}">${icon('check')}Appliquer</button></div></div>`;
+}
+function teamBoth(bid, d) {
+  const b = S.binomes.find(x => x.id === bid); if (!b) return;
+  const want = [$('#m-t1').value || null, $('#m-t2').value || null];
+  if (want[0] && want[0] === want[1]) return toast('Choisissez deux techniciens différents.', 'warn');
+  const r = document.querySelector('input[name="m-dur"]:checked'), day = !r || r.value !== 'per';
+  const n = setTeamMembers(b, d, day ? d : FIX_END, want);
+  closeModal();
+  if (!n) return toast('Aucun changement');
+  const names = want.map(w => w ? nameOf(tech(w)) : 'place libre').join(' / ');
+  commit(`${binomeLabel(b)} : ${names} ${day ? 'le ' + fmtShort(d) : 'à partir du ' + fmtShort(d)}`); toast(`${binomeLabel(b)} : ${names}`);
+}
+
+/* =========================================================
    16. ÉVÉNEMENTS
    ========================================================= */
 document.addEventListener('click', e => {
-  const el = e.target.closest('[data-fs],[data-pday],[data-tab],[data-day],[data-jsub],button[data-skin],[data-view],[data-nav],[data-sub],[data-absview],[data-sv],[data-pv],[data-rd],[data-smonth],[data-amonth],[data-act]');
+  const el = e.target.closest('[data-qscope],[data-fs],[data-pday],[data-tab],[data-day],[data-jsub],button[data-skin],[data-view],[data-nav],[data-sub],[data-absview],[data-sv],[data-pv],[data-rd],[data-smonth],[data-amonth],[data-act]');
   if (!el) return;
+  if (el.dataset.qscope) { QSC = el.dataset.qscope; document.querySelectorAll('[data-qscope]').forEach(x => x.setAttribute('aria-pressed', String(x === el))); return; }
   if (el.dataset.fs) { FS = el.dataset.fs; try { localStorage.setItem(KEY + '_fs', FS); } catch (err) {} render(); return toast('Taille du texte : ' + ({ s: 'petite', m: 'normale', l: 'grande' })[FS]); }
   if (el.dataset.pday) { UI.pday = el.dataset.pday; render(); return; }
   if (el.dataset.tab) { if (modalCfg && modalCfg.sheet) closeModal(); UI.tab = el.dataset.tab; UI.q = ''; persist(); render(); window.scrollTo(0, 0); return; }
@@ -3339,7 +3491,11 @@ document.addEventListener('click', e => {
   if (act === 'add-tech' || act === 'add-jour') return personForm(act.slice(4));
   if (act === 'edit-tech' || act === 'edit-jour') return personForm(act.slice(5), el.dataset.id);
   if (act === 'del-tech' || act === 'del-jour') return deletePerson(act.slice(4), el.dataset.id);
-  if (act === 'cell') return cellForm(el.dataset.d, el.dataset.id);
+  if (act === 'cell') return quickForm(el.dataset.d, el.dataset.id);
+  if (act === 'cell-adv') { closeModal(); return cellForm(el.dataset.d, el.dataset.id); }
+  if (act === 'qa-open') { ['repl', 'team'].forEach(k => { const p = $('#qa-' + k); if (p) p.hidden = k !== el.dataset.p || !p.hidden; }); const sc = $('#qa-scope'); if (sc) sc.hidden = false; return; }
+  if (/^qa-/.test(act)) return quickAct(act, el);
+  if (act === 'team-both') return teamBoth(el.dataset.b, el.dataset.d);
   if (act === 'ast-import') return astImportModal();
   if (act === 'aff-add') return affForm(null, el.dataset.tech ? { d: el.dataset.d, target: el.dataset.tech } : null);
   if (act === 'aff-edit') return affForm(el.dataset.id);
@@ -3450,7 +3606,7 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('keydown', e => {
   const c = e.target.closest && e.target.closest('[data-act="cell"]');
-  if (!modalCfg && c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); return cellForm(c.dataset.d, c.dataset.id); }
+  if (!modalCfg && c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); return quickForm(c.dataset.d, c.dataset.id); }
   if (!modalCfg) return;
   if (e.key === 'Escape') closeModal();
   if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); if (modalCfg.onOk() !== false) closeModal(); }
